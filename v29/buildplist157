@@ -1,0 +1,10 @@
+set -eu
+cd ..
+d=$(mktemp -d)
+trap 'rm -rf "$d"' EXIT
+swift/usr/bin/clang -Wall -Werror -target x86_64-apple-macosx11 -c v29/plist157.m -o "$d/plist.o"
+linker/usr/bin/ld64.lld-17 -arch x86_64 -platform_version macos 11 11 -syslibroot /usr/libexec/darling "$d/plist.o" -lSystem -lobjc -framework Foundation -framework CoreFoundation -dylib -o "$d/plist157.dylib"
+install -m755 "$d/plist157.dylib" /opt/mac-launcher/muse18-compat/exp/plist157.dylib
+swift/usr/bin/clang -Wall -Werror -target x86_64-apple-macosx11 -c v29/testplist155.m -o "$d/test.o"
+linker/usr/bin/ld64.lld-17 -arch x86_64 -platform_version macos 11 11 -syslibroot /usr/libexec/darling "$d/test.o" -lSystem -lobjc -framework Foundation -framework CoreFoundation -o "$d/test"
+install -m755 "$d/test" /opt/mac-launcher/muse18-compat/exp/testplist155

@@ -1,0 +1,30 @@
+#!/bin/bash
+# Fresh reference machine only. Never replace an installed desktop environment.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+[[ $EUID == 0 && "$PWD" == /opt/muse-test && ${1:-} == --fresh-host ]] || { echo 'Read docs/BUILD.md first.';exit 2; }
+bash tools/doctor
+exp=/opt/mac-launcher/muse18-compat/exp
+lib=$(/usr/bin/python3 -I -c 'import sysconfig;print(sysconfig.get_path("purelib"))')
+cd v29
+sha256sum -c --quiet stage29.sha256 loader200.sha256
+for f in "$exp" /var/lib/muse-linux24 /etc/systemd/system/{muse24.socket,muse24@.service,muse-pulse.service} /usr/local/bin/{muse-monitor,muse24-open,linux-windows,linux-project-notes} /usr/local/libexec/{muse-chrome77,linux-windows106.py,speech138.py,voice138.py} "$lib"/linux_{ax146,metadata198,grants198,save92,reports112,notes118,projects90}.py /usr/local/lib/muse-linux/speech92.py;do
+ [[ ! -e "$f" && ! -L "$f" ]] || { echo "Already present: $f";exit 1; }
+done
+install -d -m755 "$exp"
+(cd ..;bash v29/helper-build)
+for task in build173 buildbootstrap160 buildpipe162 buildpipe171 buildlog169 buildplist157 diagnostic161 exception160;do bash "$task";done
+sha256sum *.py *.sh "$exp"/* >runtime.sha256
+install -d -m755 "$lib" /usr/local/libexec
+install -m644 linux_{ax146,grants198,save92,reports112,notes118,projects90}.py "$lib/"
+install -m644 windows144.py "$lib/linux_metadata198.py"
+install -m644 picker66.py /usr/local/libexec/linux-windows106.py
+install -m755 ../tools/linux-windows muse24-open /usr/local/bin/
+install -m755 monitor77.py /usr/local/bin/muse-monitor
+install -m755 project124.py /usr/local/bin/linux-project-notes
+install -m755 native77.py /usr/local/libexec/muse-chrome77
+install -m644 speech138.py voice138.py /usr/local/libexec/
+install -Dm644 speech92.py /usr/local/lib/muse-linux/speech92.py
+install -m644 muse24.socket muse24@.service muse-pulse.service /etc/systemd/system/
+systemctl daemon-reload
+echo 'Installed. Read docs/BUILD.md for smoke testing before activating the socket.'

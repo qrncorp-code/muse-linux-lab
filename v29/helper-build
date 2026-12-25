@@ -1,0 +1,5 @@
+set -eu
+swift/usr/bin/clang -target x86_64-apple-macosx11 -c v29/broker.c -o v29/broker.o
+linker/usr/bin/ld64.lld-17 -arch x86_64 -platform_version macos 11 11 -syslibroot /usr/libexec/darling v29/broker.o -lSystem -o v29/helper
+p=/opt/mac-launcher/muse18-compat/exp/v29-broker155
+install -m755 v29/helper "$p"

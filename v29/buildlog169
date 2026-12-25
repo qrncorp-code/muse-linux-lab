@@ -1,0 +1,7 @@
+set -eu
+cd ..
+d=$(mktemp -d)
+trap 'rm -rf "$d"' EXIT
+swift/usr/bin/clang -Wall -Werror -target x86_64-apple-macosx11 -c v29/log169.c -o "$d/diag.o"
+linker/usr/bin/ld64.lld-17 -arch x86_64 -platform_version macos 11 11 -syslibroot /usr/libexec/darling "$d/diag.o" -lSystem -lobjc -framework Foundation -dylib -o "$d/log169.dylib"
+install -m755 "$d/log169.dylib" /opt/mac-launcher/muse18-compat/exp/log169.dylib

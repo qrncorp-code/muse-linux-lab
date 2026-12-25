@@ -1,0 +1,11 @@
+[Unit]
+Description=Muse Linux local desktop launcher
+[Socket]
+ListenStream=/run/muse24.sock
+SocketUser=desktop
+SocketMode=0600
+Accept=yes
+MaxConnections=1
+RemoveOnStop=yes
+[Install]
+WantedBy=sockets.target

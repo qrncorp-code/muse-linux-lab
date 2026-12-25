@@ -1,0 +1,12 @@
+set -eu
+cd ..
+temp=$(mktemp -d)
+trap 'rm -rf "$temp"' EXIT
+sed '/const char \*names\[\]/c\ const char *names[]={"com.apple.trustd","com.apple.trustd.agent","com.apple.securityd.xpc"};' v29/broker.c |sed "s/c<='7'/c<='2'/" > "$temp/bootstrap.c"
+for name in bootstrap; do
+ src="$temp/bootstrap.c"
+ libs=""
+ swift/usr/bin/clang -Wall -Werror -target x86_64-apple-macosx11 -c "$src" -o "$temp/test.o"
+ linker/usr/bin/ld64.lld-17 -arch x86_64 -platform_version macos 11 11 -syslibroot /usr/libexec/darling "$temp/test.o" -lSystem $libs -o "$temp/test"
+ install -m755 "$temp/test" "/opt/mac-launcher/muse18-compat/exp/$name-check160"
+done

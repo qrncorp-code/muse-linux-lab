@@ -1,0 +1,26 @@
+[Unit]
+Description=Muse Linux frame and connection counters
+StopWhenUnneeded=yes
+[Service]
+WorkingDirectory=/opt/muse-test/v29
+ExecStart=/usr/bin/python3 -I /opt/muse-test/v29/pulse93.py
+Restart=on-failure
+RestartSec=5
+Group=desktop
+UMask=0027
+RuntimeDirectory=muse-pulse
+RuntimeDirectoryMode=0750
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+PrivateNetwork=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+CapabilityBoundingSet=CAP_SYS_PTRACE CAP_DAC_READ_SEARCH
+RestrictAddressFamilies=AF_UNIX
+SystemCallFilter=~@debug @mount @reboot @swap @module
+LockPersonality=yes
+RestrictSUIDSGID=yes
+LimitCORE=0

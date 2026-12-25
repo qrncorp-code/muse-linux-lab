@@ -1,0 +1,6 @@
+API152(0,SecTrustEvaluateWithError,0x104950258,0x7ff80638a9ba)
+API152(1,SecTrustCreateWithCertificates,0x1049502a8,0x7ff80625719a)
+API152(2,SecTrustSetAnchorCertificatesOnly,0x104950298,0x7ff80638758b)
+API152(3,SecTrustSetAnchorCertificates,0x1049502a0,0x7ff80625a681)
+API152(4,SecPolicyCreateSSL,0x1049502b0,0x7ff8063847e7)
+API152(5,SecCertificateCreateWithData,0x104950280,0x7ff806227a16)

@@ -1,0 +1,7 @@
+set -eu
+cd ..
+temp=$(mktemp -d)
+trap 'rm -rf "$temp"' EXIT
+swift/usr/bin/clang -fblocks -Wall -Werror -target x86_64-apple-macosx11 -c v29/trustprobe173.c -o "$temp/test.o"
+linker/usr/bin/ld64.lld-17 -arch x86_64 -platform_version macos 11 11 -syslibroot /usr/libexec/darling "$temp/test.o" -lSystem -framework Security -framework CoreFoundation -o "$temp/test"
+install -m755 "$temp/test" /opt/mac-launcher/muse18-compat/exp/trust-check173

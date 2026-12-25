@@ -1,0 +1,16 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")/../v29"
+umask 077
+sha256sum -c --quiet original.sha256 extra.sha256 tramp.sha256 inputs.sha256
+test ! -e desktop29.bin || { echo 'Existing stage. Use a fresh build directory.' >&2; exit 1; }
+d=$(mktemp -d .build.XXXXXXXX)
+trap 'rm -rf -- "$d"' EXIT
+python3 images.py > "$d/images.inc"
+test "$(wc -l <"$d/images.inc")" -eq 1097
+mv "$d/images.inc" .
+python3 stage.py > "$d/desktop29.bin"
+(cd "$d";sha256sum -c ../stage29.sha256)
+mv -n "$d/desktop29.bin" .
+python3 build-loader.py
+sha256sum map200 fast200 launch200.py worker200.py desktop200 service200 reach194.py screen179.py >loader200.sha256

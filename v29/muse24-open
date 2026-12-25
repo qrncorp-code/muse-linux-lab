@@ -1,0 +1,67 @@
+#!/usr/bin/python3 -I
+import gi,socket,subprocess,time
+gi.require_version("Gtk","3.0")
+from gi.repository import Gtk,GLib
+gi.require_version("GdkX11","3.0")
+from gi.repository import Gdk,GdkX11
+def active(raise_window=False):
+ env=dict(__import__('os').environ,LC_ALL='C')
+ def out(*args):
+  return subprocess.run(args,env=env,capture_output=True,timeout=3).stdout
+ for line in out('/usr/bin/xwininfo','-root','-tree').splitlines():
+  if not any(b'"Muse 18.2 - '+name in line for name in (b'workspace',b'local profile',b'temporary profile',b'WebKit preview')):continue
+  wid=line.split()[0]
+  props=out('/usr/bin/xprop','-id',wid,'WM_STATE')
+  if b'Normal' not in props and b'Iconic' not in props:continue
+  if raise_window:
+   win=GdkX11.X11Window.foreign_new_for_display(Gdk.Display.get_default(),int(wid,16))
+   if win:
+    win.deiconify()
+    win.focus(Gtk.get_current_event_time())
+    Gdk.Display.get_default().flush()
+  return True
+ return False
+w=Gtk.Window(title='Muse 18.2 · Linux')
+w.set_position(Gtk.WindowPosition.CENTER)
+w.set_resizable(False)
+w.connect('destroy',Gtk.main_quit)
+box=Gtk.Box(orientation=Gtk.Orientation.VERTICAL,spacing=14)
+box.set_border_width(24)
+w.add(box)
+title=Gtk.Label()
+title.set_markup('<b>Muse 18.2</b>   ·   Linux')
+box.add(title)
+bar=Gtk.ProgressBar()
+box.add(bar)
+label=Gtk.Label(label='Открываем окно Muse…')
+box.add(label)
+box.add(Gtk.Label(label='Тестовый режим с локальным хранилищем.\nНе вводите личные данные. Закрыть окно — F10.'))
+def finish(msg):
+ label.set_text(msg)
+ bar.hide()
+ GLib.timeout_add_seconds(5,Gtk.main_quit)
+ return False
+def progress():
+ bar.pulse()
+ return True
+def poll():
+ if active():
+  Gtk.main_quit()
+  return False
+ if time.monotonic()-start>50:return finish('Запуск не подтверждён. Проверьте службу muse24.')
+ return True
+def begin():
+ if active(True):
+  Gtk.main_quit()
+  return False
+ with socket.socket(socket.AF_UNIX) as s:
+  s.settimeout(2)
+  try:s.connect('/run/muse24.sock')
+  except OSError:return finish('Служба запуска недоступна.')
+ GLib.timeout_add(120,progress)
+ GLib.timeout_add(650,poll)
+ return False
+start=time.monotonic()
+GLib.idle_add(begin)
+w.show_all()
+Gtk.main()

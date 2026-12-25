@@ -1,0 +1,8 @@
+set -eu
+cd "$(dirname "$0")"
+source ./desktop68.sh
+profile=test
+if test -n "${MUSE_DESK:-}";then profile=desktop;fi
+args=()
+if test -n "${LINK57:-}"; then args+=(-E MUSE_PROXY57=1 -p "BindReadOnlyPaths=$LINK57:/run/muse57.sock" -p "RestrictAddressFamilies=AF_UNIX AF_INET");else args+=(-p RestrictAddressFamilies=AF_UNIX);fi
+desktop_worker "$profile" "$(cat link57.py files66.py labels68.py engine.py)" "${args[@]}" -E MUSE_SAVE_REPLIES="${MUSE_SAVE_REPLIES:-0}" -E MUSE_INDEX="${MUSE_INDEX:-0}" -E MUSE_DESK="${MUSE_DESK:-}"

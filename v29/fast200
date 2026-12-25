@@ -1,0 +1,27 @@
+set -euo pipefail
+cd "$(dirname "$0")"
+sha256sum -c original.sha256 >&2
+test "$(id -u)" = 0
+ulimit -c 0
+umask 077
+if [[ ${MUSE_DESK:-} == 1 ]]; then
+exec {capfd}>/dev/null
+exec {framefd}>/dev/null
+else
+exec {capfd}>capture.bgra
+exec {framefd}>preview.bgra
+fi
+export MUSE_PREVIEW=$framefd
+export MUSE_CAPTURE=$capfd
+args=()
+for path in cache/dsc*; do exec {fd}<"$path";args+=("$fd");done
+stage=stage.bin
+if [[ ${MUSE_DESK:-} == 1 ]]; then stage=desktop29.bin;fi
+for attempt in {1..6};do
+set +e
+setpriv --reuid=nobody --regid=nogroup --clear-groups --no-new-privs ./map200 "${args[@]}" <"$stage"
+rc=${PIPESTATUS[0]}
+set -e
+if ((rc!=2)); then exit "$rc";fi
+done
+exit 2

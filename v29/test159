@@ -1,0 +1,41 @@
+set -eu
+source startup70.sh
+d=$(mktemp -d)
+trap 'rm -rf "$d"' EXIT
+cat >"$d/crash" <<'LOG'
+Browser skeleton True
+Browser skeleton False
+Browser state connected
+Browser subagents 0
+Browser state error
+Browser state connected
+Browser subagents 0
+Fault85 op=other area=other access=unmapped role=worker
+Vault active=1 restored=6 commits=0 failed=0
+Muse trial status=8b00 signal=11 rip=7ff802cefc04
+Engine exit 0
+LOG
+retry_worker159 "$d/crash" 1 0
+if retry_worker159 "$d/crash" 2 0;then exit 1;fi
+for change in 's/fc04/fc05/' 's/signal=11/signal=4/' 's/failed=0/failed=1/' 's/restored=6/restored=0/' 's/subagents 0/subagents 1/' 's/connected/disconnected/' 's/exit 0/exit 1/' '/^Vault/d' '/^Vault/p' '1iWindow closed frames=8' '1iBrowser saved 1' '1iBrowser draft ignored' '1iMessages action chatTurnStarted' '1iMessages action confirmLocalUserSubmission' '/skeleton False/d' '7d' 's/worker/main/' 's/unmapped/protected/' '/Fault85/p' '/Fault85/d' '1iBrowser draft pending';do
+ sed "$change" "$d/crash" > "$d/case"
+ if retry_worker159 "$d/case" 1 0;then echo "$change";exit 1;fi
+done
+cp startup70.sh "$d/"
+sed 's@^cd /opt/muse-test/v29@cd "$fixture115"@' desktop200 >"$d/start"
+export fixture115=$d
+(cd "$d";sha256sum crash >original.sha256;cp original.sha256 stage29.sha256)
+python3(){
+ echo "$MUSE_START_ATTEMPT" >> attempts
+ if [[ $MUSE_START_ATTEMPT == 1 || $again == yes ]];then cat crash;return 1;fi
+ echo 'Window closed frames=45'
+}
+sleep(){ :; }
+export -f python3 sleep
+again=no bash "$d/start"
+diff <(printf '1\n2\n') "$d/attempts"
+grep -q 'rip=7ff802cefc04' "$d/previous84.log"
+: >"$d/attempts"
+if again=yes bash "$d/start";then exit 1;fi
+diff <(printf '1\n2\n') "$d/attempts"
+echo 'One recovery, repeated failure stops, negative cases OK'

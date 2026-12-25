@@ -1,0 +1,23 @@
+set -euo pipefail
+unset SWITCH_TEST84 POOL_TEST MUSE_LONG_TEST
+export MUSE_DESK=1 MUSE_PROFILE=desktop
+cd /opt/muse-test/v29
+exec 99>.lock
+flock -n 99
+sha256sum -c original.sha256
+sha256sum -c stage29.sha256
+source ./startup70.sh
+xpc85=0
+dispatch115=0
+for attempt in 1 2 3;do
+ archive_start84 status24.log previous84.log || true
+ start=$SECONDS
+ rc=0
+ MUSE_START_ATTEMPT=$attempt python3 -u worker200.py 2>&1 | LC_ALL=C grep -aE --line-buffered "^(native=|finished=|Route197 |Queue173 |Native155 |Native154 |Native153 |Native152 |Native151 |Native150 |Native149 |Browser init149 |Native148 |AX145 |Windows144 |Native143 |Defaults137 |Clipboard86 |Fault85 |Startup input85|Startup idle84|Mach switch |Browser (native148|lifecycle148) |Browser startup |Browser extension |Browser layout |Browser draft (stored|ignored)$|Browser composer draft(Owner|Anon|Chat|Other|Init)$|Browser subagents [0-9]+|Browser saved |Browser recovery |Browser state |Messages action |Browser refresh |Browser API |Browser response |Browser connection |Browser skeleton |Browser diagnostic |Browser stage |Browser store |WebKit tunnel |Browser resource |Browser route |Browser resource-failure |GET35 HTTP [0-9]+|Store op=2 frame=[0-9]+ status=-?[0-9]+|Locale [0-9]+ [0-9]+ [0-9]+|API31 HTTP [0-9]+|POST capacity errors=[0-9]+|Unavailable IPC count=[0-9]+ last=[0-9]+|Window closed frames=[0-9]+|Vault active=[0-9]+ restored=[0-9]+ commits=[0-9]+ failed=[0-9]+|Muse trial status=[0-9a-f]+ signal=[0-9]+ |Engine exit [0-9]+|Exceptions=[0-9]+|Ports allocated=[0-9]+|Browser committed|HTTP service [a-z.]+ [0-9]+ |PASS Muse TLV [0-9]+)" | stdbuf -oL cut -d" " -f1-5 >status24.log || rc=$?
+ if retry_jsc158 status24.log "$attempt";then sleep 3;continue;fi
+ if retry_worker159 status24.log "$attempt" "$dispatch115";then dispatch115=1;sleep 3;continue;fi
+ if retry_dispatch115 status24.log "$attempt" "$dispatch115";then dispatch115=1;sleep 3;continue;fi
+ if retry_xpc85 status24.log "$attempt" "$((SECONDS-start))" "$xpc85";then xpc85=1;sleep 2;continue;fi
+ if ! retry_idle84 status24.log "$attempt" && ! retry_startup70 status24.log "$attempt" "$((SECONDS-start))";then exit "$rc";fi
+ sleep 2
+done

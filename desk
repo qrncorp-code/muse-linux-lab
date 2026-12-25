@@ -1,0 +1,1 @@
+exec runuser -u desktop -- env DISPLAY=:1 XAUTHORITY=/home/desktop/.Xauthority XDG_RUNTIME_DIR=/run/user/$(id -u desktop) "$@"

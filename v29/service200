@@ -1,0 +1,59 @@
+set -eu
+umask 077
+d=$(mktemp -d)
+probe=(bash ../desk env DPREFIX="$TEST_PREFIX170")
+trap '"${probe[@]}" timeout -k 2 8 darling shutdown; rm -rf "$d"' EXIT
+dir=/Volumes/SystemRoot/opt/mac-launcher/muse18-compat/exp
+python3 - "$d/agent.plist" <<'PY'
+from pathlib import Path
+import sys,plistlib
+p=Path('/usr/libexec/darling/System/Library/LaunchAgents/com.apple.trustd.agent.plist')
+agent=plistlib.loads(p.read_bytes())
+agent.pop("LimitLoadToSessionType")
+agent["UserName"]="desktop"
+agent["EnvironmentVariables"]["HOME"]="/Users/desktop"
+agent.update(StandardErrorPath="/tmp/agent167.err",StandardOutPath="/tmp/agent167.out")
+agent['EnvironmentVariables']['DYLD_INSERT_LIBRARIES']='/Volumes/SystemRoot/opt/mac-launcher/muse18-compat/exp/plist157.dylib:/Volumes/SystemRoot/opt/mac-launcher/muse18-compat/exp/pipe171.dylib'
+agent["EnvironmentVariables"]["DYLD_INSERT_LIBRARIES"]+=":/Volumes/SystemRoot/opt/mac-launcher/muse18-compat/exp/exception160.dylib:/Volumes/SystemRoot/opt/mac-launcher/muse18-compat/exp/diagnostic161.dylib:/Volumes/SystemRoot/opt/mac-launcher/muse18-compat/exp/log169.dylib"
+Path(sys.argv[1]).write_bytes(plistlib.dumps(agent))
+secd=plistlib.loads((p.parent/'com.apple.secd.plist').read_bytes())
+assert secd.pop('LimitLoadToSessionType')=='Background'
+secd['UserName']='desktop'
+secd['EnvironmentVariables'].update(HOME='/Users/desktop',DYLD_INSERT_LIBRARIES=agent['EnvironmentVariables']['DYLD_INSERT_LIBRARIES'])
+Path(sys.argv[1]).with_name('secd.plist').write_bytes(plistlib.dumps(secd))
+PY
+chmod 711 "$d"
+chmod 644 "$d/agent.plist" "$d/secd.plist"
+"${probe[@]}" timeout -k 1 8 darling shell /bin/echo >"$d/start" 2>&1
+sleep 2
+"${probe[@]}" timeout -k 1 5 darling shell id _trustd >"$d/uid" 2>&1 || true;head -c 150 "$d/uid"
+"${probe[@]}" timeout -k 1 5 darling shell id >"$d/id" 2>&1 || true;head -c 180 "$d/id"
+"${probe[@]}" timeout -k 1 5 darling shell launchctl managername >"$d/manager" 2>&1;cat "$d/manager"
+"${probe[@]}" timeout -k 1 10 darling shell launchctl load "/Volumes/SystemRoot$d/agent.plist" "/Volumes/SystemRoot$d/secd.plist" >"$d/load" 2>&1 || echo "load exit $?"
+head -c 240 "$d/load"
+"${probe[@]}" timeout -k 1 5 darling shell launchctl list >"$d/list" 2>&1 || true;grep -E 'trustd|com.apple.secd$' "$d/list" || true
+printf B012 | "${probe[@]}" timeout -k 1 6 darling shell "$dir/bootstrap-check160" >"$d/result" 2>"$d/err" || echo "lookup exit $?"
+head -c 4 "$d/result";echo
+grep -q '^BYYY' "$d/result"
+"${probe[@]}" timeout -k 1 6 darling shell launchctl start com.apple.trustd.agent
+sleep 3
+"${probe[@]}" timeout -k 1 6 darling shell launchctl list >"$d/started"
+grep -E "^[0-9]+[[:space:]]+-[[:space:]]+com[.]apple[.]trustd[.]agent$" "$d/started"
+rc=0
+runs=1
+if [ "$MODE179" = smoke ];then
+ export VAULT182="$d/empty182"
+ mkdir -m700 "$VAULT182"
+ runs=2
+fi
+for ((run=1;run<=runs;run++));do
+ export PASS182="$run"
+ if [ "$MODE179" = smoke ];then python3 -u worker200.py || { rc=$?;break; }
+ else bash desktop200 || { rc=$?;break; };fi
+ "${probe[@]}" timeout -k 1 5 darling shell launchctl list >"$d/check$run"
+ awk '$1~/^[0-9]+$/ && $2=="-" && $3=="com.apple.trustd.agent" { print $1 }' "$d/check$run" >"$d/pid$run"
+ test -s "$d/pid$run"
+done
+"${probe[@]}" timeout -k 1 5 darling shell launchctl list >"$d/health"
+grep -E "trustd|secd" "$d/health"
+[ "$rc" = 0 ] || exit "$rc"

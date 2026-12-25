@@ -1,0 +1,53 @@
+set -eu
+cd /opt/muse-test/v29
+export MODE179="${1:-smoke}"
+[[ "$MODE179" == smoke || "$MODE179" == desktop ]] || exit 2
+umask 077
+if [[ "$MODE179" == desktop ]];then
+ exec 98>>/opt/muse-test/.interactive.lock
+ flock -n 98 || { echo 'Active Muse session. Keeping it open.';exit 20; }
+fi
+exec 9>.lock160
+flock -n 9
+for manifest in runtime.sha256 original.sha256 stage29.sha256;do
+ sha256sum --check --quiet "$manifest" || exit 21
+done
+
+sha256sum -c --quiet loader200.sha256
+prefix=$(bash ../desk mktemp -d /home/desktop/.muse-trust170-XXXXXXXX)
+[[ "$prefix" =~ ^/home/desktop/\.muse-trust170-[a-zA-Z0-9]{8}$ ]]
+prefix="$prefix/profile"
+export TEST_PREFIX170="$prefix"
+probe=(bash ../desk env DPREFIX="$prefix")
+if [ -f "$prefix/.init.pid" ] && kill -0 "$(cat "$prefix/.init.pid")" 2>/dev/null; then echo 'Probe prefix busy';exit 1;fi
+echo "955cd32cb3cc5292506bc1200233b843d537d924fd48eda91e4f4155555d196d  /usr/libexec/darling/usr/lib/system/libxpc.dylib" |sha256sum -c -
+if [ ! -f "$prefix/private/etc/master.passwd" ];then
+ "${probe[@]}" timeout -k 2 15 darling shell /bin/echo >/dev/null 2>&1
+ "${probe[@]}" timeout -k 2 8 darling shutdown
+ for i in {1..30};do if [ ! -f "$prefix/.init.pid" ] || ! kill -0 "$(cat "$prefix/.init.pid")" 2>/dev/null;then break;fi;sleep .2;done
+fi
+bash ../desk env TEST_PREFIX170="$prefix" DIAGNOSTIC156="${DIAGNOSTIC156:-0}" python3 - <setup170.py
+bash ../desk env TEST_PREFIX170="$prefix" python3 - install <dispatch170.py
+cleanup170(){
+ bash ../desk env TEST_PREFIX170="$prefix" python3 - remove <dispatch170.py || return 1
+ if [ -e "$prefix/.init.pid" ] && kill -0 "$(cat "$prefix/.init.pid")" 2>/dev/null;then return 1;fi
+ bash ../desk rm -rf --one-file-system -- "$prefix" || return 1
+ python3 - "${prefix%/profile}" <<'CLEAN'
+import os,sys
+fd=os.open(sys.argv[1],os.O_DIRECTORY|os.O_NOFOLLOW)
+if 'profile.workdir' in os.listdir(fd):
+ wd=os.open('profile.workdir',os.O_DIRECTORY|os.O_NOFOLLOW,dir_fd=fd)
+ if 'work' in os.listdir(wd):os.rmdir('work',dir_fd=wd)
+ os.rmdir('profile.workdir',dir_fd=fd)
+os.rmdir(sys.argv[1])
+CLEAN
+}
+trap cleanup170 EXIT
+for cycle in 1;do
+ echo "cycle=$cycle"
+ export cycle
+ bash service200 || { if [[ "$MODE179" == desktop ]];then exit 22;fi; tail -12 "$prefix/private/tmp/trace156";grep -E 'file helper lookup|config level|com.apple.' "$prefix/private/tmp/agent167.err"|tail -7; exit 1; }
+ for i in {1..40};do if [ ! -f "$prefix/.init.pid" ] || ! kill -0 "$(cat "$prefix/.init.pid")" 2>/dev/null;then break;fi;sleep .25;done
+
+ grep 'file helper lookup' "$prefix/private/tmp/agent167.err" || true
+done

@@ -1,0 +1,15 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")/../v29"
+export PYTHONDONTWRITEBYTECODE=1
+tmp=$(mktemp -d)
+trap 'rm -rf -- "$tmp"' EXIT
+python3 -m compileall -q -j 2 .
+gcc -O2 -pthread -Wall -Werror testqueue173.c -o "$tmp/queue"
+"$tmp/queue"
+for t in 115 158 159;do bash "test$t";done
+python3 test186.py
+python3 test116.py
+for t in 204 208;do
+ timeout 65 env -u NO_AT_BRIDGE xvfb-run -a dbus-run-session -- /usr/bin/python3 "test$t.py"
+done

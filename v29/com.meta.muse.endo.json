@@ -1,0 +1,7 @@
+{
+ "name":"com.meta.muse.endo",
+ "description":"Muse Linux adapter for desktop activation and connection state",
+ "path":"/usr/local/libexec/muse-chrome77",
+ "type":"stdio",
+ "allowed_origins":["chrome-extension://jnakhhjmpmoohbjgfccbccfoifnmbdjd/"]
+}

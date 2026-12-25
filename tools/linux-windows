@@ -1,0 +1,3 @@
+#!/bin/sh
+unset NO_AT_BRIDGE
+exec /usr/bin/python3 -I /usr/local/libexec/linux-windows106.py desktop "$@"

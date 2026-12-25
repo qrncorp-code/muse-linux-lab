@@ -1,0 +1,17 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")/../v29"
+case "${1:-}" in
+  --screen) mode=screen209 ;;
+  --access) mode=access209 ;;
+  *) echo 'Usage: tools/panel --screen | --access' >&2;exit 2 ;;
+esac
+unset NO_AT_BRIDGE
+exec /usr/bin/python3 -I -c '
+import os,sys
+sys.path.insert(0,os.getcwd())
+import windows144
+sys.modules["linux_metadata198"]=windows144
+from picker66 import preview72
+preview72(None,standalone=True,guide209=sys.argv[1])
+' "$mode"

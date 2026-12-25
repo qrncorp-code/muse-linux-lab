@@ -1,0 +1,23 @@
+#!/bin/bash
+set -euo pipefail
+cd /opt/muse-test/v29
+bash test115
+bash test158
+bash test159
+sha256sum -c original.sha256
+sha256sum -c stage29.sha256
+bash ../desk xwininfo -root -tree |grep -F '"Muse 18.2 - workspace - F10 to close"'
+bash ../desk /usr/local/bin/linux-windows --probe
+python3 - <<'PY'
+from pathlib import Path
+lines=Path('status24.log').read_text().splitlines()
+def latest(prefix):
+ return next((v for v in reversed(lines) if v.startswith(prefix)),'')
+for p in ['Browser init149 result','Browser skeleton ','Browser state ','Browser extension ','Native152 SecTrustEvaluateWithError ','Browser init149 node=','Native143 AXIsProcessTrusted count=','Native143 CGPreflightScreenCaptureAccess count=']:
+ print(latest(p) or 'unknown '+p)
+assert not latest('Engine exit ')
+assert latest('Browser state ')=='Browser state connected'
+assert latest('Browser skeleton ')=='Browser skeleton False'
+assert latest('Browser extension ')=='Browser extension ready'
+print('Chat and extension connected. Computer Use requires separate end-to-end verification.')
+PY

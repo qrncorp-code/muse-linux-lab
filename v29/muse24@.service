@@ -1,0 +1,17 @@
+[Unit]
+Wants=muse-pulse.service user-runtime-dir@1000.service
+After=user-runtime-dir@1000.service
+Description=Muse Linux desktop session
+[Service]
+WorkingDirectory=/opt/muse-test/v29
+ExecStart=/bin/bash check200 desktop
+StandardInput=null
+StandardOutput=null
+StandardError=null
+UMask=0077
+LimitCORE=0
+MemoryHigh=infinity
+MemoryMax=infinity
+OOMPolicy=stop
+KillMode=control-group
+TimeoutStopSec=10
